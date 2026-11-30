@@ -1,1 +1,11 @@
-this project will use chroma to find embeddings for articles, and then we will continue to build a classifyer :)
+---
+title: Climate Denial Classifier
+emoji: 🌍
+colorFrom: blue
+colorTo: green
+sdk: gradio
+sdk_version: 4.44.0
+app_file: app.py
+pinned: false
+license: mit
+---
