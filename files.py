@@ -15,6 +15,8 @@ from sklearn.model_selection import cross_val_score, train_test_split
 from newspaper import Article, ArticleException
 import requests
 import trafilatura
+import matplotlib.pyplot as plt
+from sklearn.manifold import TSNE
 
 from labelling import add_denial_labels
 from cards_backfill import build_cards_dataset
@@ -397,6 +399,49 @@ def classification(X: np.ndarray,
 
     return model, results
 
+# Function to plot t-SNE embeddings (projecting onto 2D space) with class separation 
+def plot_embeddings_tsne(X, y, save_path: str = "embeddings_tsne.png"):
+    """Reduce embeddings to 2D using t-SNE and plot class separation."""
+    print("\n=== Calculating t-SNE 2D Projection ===")
+    
+    # Create a t-SNE instanc with parameters
+    tsne = TSNE(
+        n_components=2,
+        perplexity=30,
+        random_state=42,
+        max_iter=1000,
+        init="pca"
+    )
+    X_2d = tsne.fit_transform(X)
+
+    # Create diagram
+    plt.figure(figsize=(10, 7))
+    
+    class_names = {0: "Non-denial", 1: "Denial"}
+    colors = {0: "#2b5c8f", 1: "#d95f02"}  # blue for non-denial, orange for denial
+
+    for label_val, label_name in class_names.items():
+        mask = (y == label_val)
+        plt.scatter(
+            X_2d[mask, 0],
+            X_2d[mask, 1],
+            c=colors[label_val],
+            label=label_name,
+            alpha=0.6,
+            s=25,
+            edgecolors="none"
+        )
+
+    plt.title("t-SNE 2D Projection of article embeddings")
+    plt.xlabel("t-SNE dim 1")
+    plt.ylabel("t-SNE dim 2")
+    plt.legend(title="Classes")
+    plt.grid(True, linestyle="--", alpha=0.4)
+    plt.tight_layout()
+    
+    plt.savefig(save_path, dpi=300)
+    print(f"[vis] graph saved in: {save_path}")
+    plt.close()
 
 
 if __name__ == "__main__":
@@ -442,6 +487,9 @@ if __name__ == "__main__":
     metadatas = data["metadatas"]
     y_labels = np.array([int(meta["label"]) for meta in metadatas])
     languages = [str(meta["language"]) for meta in metadatas]
+
+    # 2D representation of embeddings for EDA
+    plot_embeddings_tsne(X_embeddings, y_labels, save_path="embeddings_tsne.png")
 
     # Stage 3: inspect the language x label distribution (should be balanced now)
     print_language_label_crosstab(languages, y_labels)
